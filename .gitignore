@@ -1,0 +1,16 @@
+# Only the app goes on GitHub. Everything else in this folder (your games, the analysis pipeline,
+# notes and screenshots) stays on this computer: anything not listed below is ignored.
+/*
+!/.gitignore
+!/.github/
+!/LICENSE
+!/app/
+!/desktop/
+
+# Installed packages and build output
+/desktop/node_modules/
+/desktop/dist/
+/desktop/web/
+
+.DS_Store
+Thumbs.db
