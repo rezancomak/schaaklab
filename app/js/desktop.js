@@ -256,6 +256,17 @@ const UPD_ERR = {
   cancelled: 'Download stopped.',
 };
 
+// The release notes as short lines ("• …"), cut between lines (never inside a word) at about 800 characters.
+function notesText(s) {
+  const lines = String(s).replace(/\*\*|__|`/g, '').split('\n').map((l) => l.trim().replace(/^[-*•]\s+/, '• ')).filter(Boolean);
+  let out = '';
+  for (const l of lines) {
+    if (out && out.length + l.length > 800) return `${out}\n…`;
+    out += (out ? '\n' : '') + (l.length > 800 ? `${l.slice(0, 800).replace(/\s+\S*$/, '')}…` : l);
+  }
+  return out;
+}
+
 function mountUpdateRow(host) {
   if (!DESK.update) return;
   const row = document.createElement('div');
@@ -286,8 +297,8 @@ function mountUpdateRow(host) {
     } else if (upd.state === 'installing') text = 'Closing Schaaklab to update…';
     t.textContent = text;
     if (buttons !== lastBtn) { lastBtn = buttons; b.innerHTML = buttons; }   // keep the button under the pointer while the percentage changes
-    const notes = ['available', 'downloading', 'ready'].includes(upd.state) ? upd.notes.slice(0, 400) : '';
-    n.textContent = notes ? `What’s new: ${notes}` : '';
+    const notes = ['available', 'downloading', 'ready'].includes(upd.state) ? notesText(upd.notes) : '';
+    n.textContent = notes ? `What’s new:\n${notes}` : '';
     n.hidden = !notes;
   };
   updWatch.add(draw);
