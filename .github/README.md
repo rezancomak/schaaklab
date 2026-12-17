@@ -45,8 +45,12 @@ npm run dist       # build dist/Schaaklab-Setup-<version>.exe
 
 1. Raise `version` in `desktop/package.json`.
 2. Write what is new in `desktop/release-notes/<version>.md`. The app shows it next to the update button.
-3. Run `npm run dist`, commit and push, then `npm run release` (needs the GitHub CLI, signed in). This
-   creates the release `v<version>` with the setup attached and its SHA-256 in the notes.
+3. Commit and push to `main`. The *Release* workflow (`.github/workflows/release.yml`) then builds the setup
+   on GitHub and publishes the release `v<version>`, with the setup attached and its SHA-256 in the notes.
+   Installed apps pick it up within 6 hours.
+
+To publish from your own computer instead: `npm run dist`, push, then `npm run release` (needs the GitHub CLI,
+signed in).
 
 The app installs only the file `Schaaklab-Setup-<version>.exe` from the latest release, and only if its size
 and SHA-256 match what GitHub reports.
@@ -56,6 +60,7 @@ and SHA-256 match what GitHub reports.
 ```
 app/        the app: plain ES modules without a build step (index.html, css/, js/, data/book.json)
 desktop/    the Windows app: Electron (main.js, preload.js), build scripts, NSIS installer, licences
+.github/    the Release workflow
 ```
 
 `app/` also runs in a browser as a Claude artifact. There it loads chess.js and Stockfish from a CDN and keeps

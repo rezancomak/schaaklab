@@ -1,0 +1,74 @@
+# Builds the Windows setup on GitHub's servers and publishes it as a release. The app's updater installs the
+# latest release of this repository, so pushing a new version number in desktop/package.json updates every
+# installed copy. It can also be started by hand: Actions > Release > Run workflow.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - desktop/package.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check whether this version still needs a release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          repo=$(node -p "require('./package.json').updateRepo")
+          if [ "$repo" != "$GITHUB_REPOSITORY" ]; then
+            echo "package.json sends updates to $repo, not to this repository: nothing to do."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          elif gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" --silent 2>/dev/null; then
+            echo "v$version is already published: nothing to do."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "v$version is not published yet."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.check.outputs.build == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install NSIS
+        if: steps.check.outputs.build == 'true'
+        run: sudo apt-get update -q && sudo apt-get install -y -q nsis
+
+      - name: Install packages
+        if: steps.check.outputs.build == 'true'
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the setup
+        if: steps.check.outputs.build == 'true'
+        run: npm run dist
+
+      - name: Publish the release
+        if: steps.check.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run release
